@@ -1,0 +1,379 @@
+@startuml Airline_Reservation_System
+
+' Styling
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam class {
+    BackgroundColor LightBlue
+    BorderColor DarkBlue
+    ArrowColor DarkBlue
+}
+
+' Enumerations
+enum UserRole {
+    ADMINISTRATOR
+    BOOKING_AGENT
+    PASSENGER
+}
+
+enum AircraftStatus {
+    AVAILABLE
+    IN_FLIGHT
+    MAINTENANCE
+    OUT_OF_SERVICE
+}
+
+enum FlightStatus {
+    SCHEDULED
+    BOARDING
+    DEPARTED
+    IN_FLIGHT
+    LANDED
+    DELAYED
+    CANCELLED
+}
+
+enum ReservationStatus {
+    PENDING
+    CONFIRMED
+    CHECKED_IN
+    CANCELLED
+}
+
+enum PaymentStatus {
+    PENDING
+    COMPLETED
+    REFUNDED
+    FAILED
+}
+
+enum SeatClass {
+    ECONOMY
+    BUSINESS
+    FIRST_CLASS
+}
+
+' Structs/Data Classes
+class MaintenanceLog <<struct>> {
+    +string date
+    +string description
+    +string technicianName
+    +vector<string> partsReplaced
+}
+
+class CrewMember <<struct>> {
+    +string name
+    +string role
+    +int flightHoursCurrent
+}
+
+class Seat <<struct>> {
+    +string seatNumber
+    +SeatClass seatClass
+    +bool isOccupied
+    +string passengerUsername
+}
+
+class Payment <<struct>> {
+    +string paymentId
+    +double amount
+    +string method
+    +PaymentStatus status
+    +string transactionDate
+}
+
+' Abstract Base Class
+abstract class User {
+    #string username
+    #string password
+    #string fullName
+    #string email
+    #UserRole role
+    #bool isActive
+    
+    +User(username, password, name, email, role)
+    +{abstract} ~User()
+    
+    +getUsername() : string
+    +getFullName() : string
+    +getEmail() : string
+    +getRole() : UserRole
+    +getIsActive() : bool
+    
+    +setPassword(newPass) : void
+    +setEmail(newEmail) : void
+    +setActive(active) : void
+    
+    +verifyPassword(pass) : bool
+    +{abstract} displayInfo() : void
+    +{abstract} toJson() : string
+}
+
+' User Derived Classes
+class Administrator {
+    +Administrator(user, pass, name, mail)
+    +displayInfo() : void {override}
+}
+
+class BookingAgent {
+    -string agentId
+    -int bookingsProcessed
+    
+    +BookingAgent(user, pass, name, mail, agentId)
+    
+    +getAgentId() : string
+    +getBookingsProcessed() : int
+    +incrementBookings() : void
+    
+    +displayInfo() : void {override}
+    +toJson() : string {override}
+}
+
+class Passenger {
+    -string passportNumber
+    -string phoneNumber
+    -int loyaltyPoints
+    -vector<string> travelHistory
+    
+    +Passenger(user, pass, name, mail, passport, phone)
+    
+    +getPassportNumber() : string
+    +getPhoneNumber() : string
+    +getLoyaltyPoints() : int
+    +getTravelHistory() : vector<string>
+    
+    +addLoyaltyPoints(points) : void
+    +redeemPoints(points) : void
+    +addToHistory(flightNumber) : void
+    
+    +displayInfo() : void {override}
+    +toJson() : string {override}
+}
+
+' Aircraft Class
+class Aircraft {
+    -string aircraftId
+    -string model
+    -string manufacturer
+    -int totalSeats
+    -int economySeats
+    -int businessSeats
+    -int firstClassSeats
+    -AircraftStatus status
+    -string lastMaintenanceDate
+    -string nextMaintenanceDate
+    -vector<MaintenanceLog> maintenanceLogs
+    -int flightHours
+    
+    +Aircraft(id, model, manu, economy, business, firstClass)
+    
+    +getAircraftId() : string
+    +getModel() : string
+    +getTotalSeats() : int
+    +getEconomySeats() : int
+    +getBusinessSeats() : int
+    +getFirstClassSeats() : int
+    +getStatus() : AircraftStatus
+    +getFlightHours() : int
+    
+    +setStatus(status) : void
+    +addFlightHours(hours) : void
+    +addMaintenanceLog(log) : void
+    +scheduleNextMaintenance(date) : void
+    
+    +isAvailable() : bool
+    +displayInfo() : void
+    +toJson() : string
+}
+
+' Flight Class
+class Flight {
+    -string flightNumber
+    -string origin
+    -string destination
+    -string departureTime
+    -string arrivalTime
+    -string departureDate
+    -string aircraftId
+    -FlightStatus status
+    -double basePrice
+    -vector<Seat> seats
+    -vector<CrewMember> crew
+    
+    +Flight(number, orig, dest, depTime, arrTime, depDate, aircraft, price)
+    
+    +getFlightNumber() : string
+    +getOrigin() : string
+    +getDestination() : string
+    +getDepartureTime() : string
+    +getArrivalTime() : string
+    +getDepartureDate() : string
+    +getAircraftId() : string
+    +getStatus() : FlightStatus
+    +getBasePrice() : double
+    
+    +setStatus(status) : void
+    +setDepartureTime(time) : void
+    +setArrivalTime(time) : void
+    
+    +initializeSeats(economy, business, firstClass) : void
+    +getAvailableSeats() : vector<Seat>
+    +bookSeat(seatNum, passenger) : bool
+    +releaseSeat(seatNum) : bool
+    +addCrewMember(member) : void
+    +getAvailableSeatsCount() : int
+    
+    +displayInfo() : void
+    +displaySeatMap() : void
+    +toJson() : string
+}
+
+' Reservation Class
+class Reservation {
+    -string reservationId
+    -string passengerUsername
+    -string flightNumber
+    -vector<string> seatNumbers
+    -ReservationStatus status
+    -string bookingDate
+    -Payment payment
+    -bool checkedIn
+    -string boardingPass
+    
+    +Reservation(id, passenger, flight, seats, amount)
+    
+    +getReservationId() : string
+    +getPassengerUsername() : string
+    +getFlightNumber() : string
+    +getSeatNumbers() : vector<string>
+    +getStatus() : ReservationStatus
+    +isCheckedIn() : bool
+    +getPayment() : Payment
+    
+    +setStatus(status) : void
+    +confirmPayment() : void
+    +processRefund() : void
+    +checkIn(pass) : void
+    
+    +displayInfo() : void
+    +toJson() : string
+}
+
+' Main System Controller
+class AirlineSystem {
+    -map<string, shared_ptr<User>> users
+    -map<string, shared_ptr<Flight>> flights
+    -map<string, shared_ptr<Aircraft>> aircraft
+    -map<string, shared_ptr<Reservation>> reservations
+    -shared_ptr<User> currentUser
+    
+    -loadData() : void
+    -saveData() : void
+    -hashPassword(password) : string
+    
+    +AirlineSystem()
+    +~AirlineSystem()
+    
+    ' Authentication
+    +login(username, password) : bool
+    +logout() : void
+    +registerPassenger(...) : bool
+    
+    ' Admin Functions
+    +addUser(user) : void
+    +addFlight(flight) : void
+    +addAircraft(aircraft) : void
+    +updateFlightStatus(flightNum, status) : void
+    +assignCrew(flightNum, member) : void
+    +scheduleMainance(aircraftId, log) : void
+    
+    ' Booking Functions
+    +searchFlights(origin, dest, date) : vector<shared_ptr<Flight>>
+    +createReservation(flightNum, seats) : shared_ptr<Reservation>
+    +cancelReservation(reservationId) : bool
+    +checkIn(reservationId) : bool
+    
+    ' Reporting Functions
+    +generateFlightReport() : void
+    +generateReservationReport() : void
+    +generateFinancialReport() : void
+    
+    ' Display Functions
+    +displayAllFlights() : void
+    +displayAllAircraft() : void
+    +displayMyReservations() : void
+    +displayFlightDetails(flightNum) : void
+    
+    ' Getters
+    +getCurrentUser() : shared_ptr<User>
+    +getFlight(flightNum) : shared_ptr<Flight>
+    +getAircraft(aircraftId) : shared_ptr<Aircraft>
+}
+
+' Relationships - Inheritance
+User <|-- Administrator : extends
+User <|-- BookingAgent : extends
+User <|-- Passenger : extends
+
+' Relationships - Association
+User --> UserRole : uses
+Aircraft --> AircraftStatus : uses
+Flight --> FlightStatus : uses
+Reservation --> ReservationStatus : uses
+Payment --> PaymentStatus : uses
+Seat --> SeatClass : uses
+
+' Relationships - Composition
+Aircraft *-- MaintenanceLog : contains
+Flight *-- Seat : contains
+Flight *-- CrewMember : contains
+Reservation *-- Payment : contains
+
+' Relationships - Aggregation
+AirlineSystem o-- User : manages
+AirlineSystem o-- Flight : manages
+AirlineSystem o-- Aircraft : manages
+AirlineSystem o-- Reservation : manages
+
+' Relationships - Dependencies
+Flight ..> Aircraft : uses
+Reservation ..> Flight : references
+Reservation ..> Passenger : references
+AirlineSystem ..> Administrator : creates
+AirlineSystem ..> BookingAgent : creates
+AirlineSystem ..> Passenger : creates
+
+' Notes
+note right of AirlineSystem
+    Main controller class that manages
+    all operations and coordinates
+    between different components.
+    Uses smart pointers for memory
+    management and STL containers
+    for efficient data storage.
+end note
+
+note right of User
+    Abstract base class implementing
+    common user functionality.
+    Demonstrates polymorphism with
+    role-based behavior through
+    virtual methods.
+end note
+
+note bottom of Flight
+    Manages flight operations including
+    seat assignments, crew management,
+    and real-time status updates.
+    Uses lambda expressions for
+    seat filtering and searching.
+end note
+
+note bottom of Reservation
+    Handles booking lifecycle from
+    creation through payment, check-in,
+    and cancellation with automatic
+    refund processing.
+end note
+
+@enduml
